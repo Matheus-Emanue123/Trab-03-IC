@@ -1,5 +1,5 @@
-Método,Silhouette,DB Index,Acurácia
-K-Means,0.3064,1.0974,0.521
-FCM,0.3038,1.1037,0.2525
-GMM,0.2439,1.2546,0.5415
-Takagi-Sugeno (FCM-WA),—,—,0.2535
+Método,Silhouette,DB Index,FPC,Pureza,Acurácia (%)
+K-Means (hard),0.3064,1.0974,—,0.6118,52.10%
+FCM (hard),0.3038,1.1037,0.5515,0.6089,25.25%
+GMM (hard),0.2439,1.2546,—,0.6065,54.15%
+TS Ordem 1 (WLS),—,—,—,—,60.70%
