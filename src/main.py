@@ -22,8 +22,8 @@ import os
 # ─────────────────────────────────────────────
 SEED = 42
 N_CLUSTERS = 4
-DATA_PATH = '/mnt/user-data/uploads/base_sintetica_media.csv'
-OUT_DIR = '/home/claude/fuzzy_project/outputs'
+DATA_PATH = 'data/base_sintetica_media.csv'
+OUT_DIR = 'outputs'
 os.makedirs(OUT_DIR, exist_ok=True)
 np.random.seed(SEED)
 
@@ -53,7 +53,7 @@ X_train, X_test, y_train, y_test = train_test_split(
 print(f"Treino: {X_train.shape[0]} | Teste: {X_test.shape[0]}")
 
 # ─────────────────────────────────────────────
-# HELPER: atribuição ótima cluster→classe (Húngaro)
+# HELPER: atribuição ótima cluster→classe 
 # ─────────────────────────────────────────────
 def optimal_map(cluster_labels, true_labels, n_clusters, classes):
     n_cls = len(classes)
@@ -171,22 +171,37 @@ class TakagiSugenoFCM:
               ENTÃO y_i = constante (classe dominante do cluster)
     Saída: y = Σ(u_i * y_i) / Σ(u_i)
     """
-    def __init__(self, centers, cluster_class_map):
+    def __init__(self, centers, cluster_class_map, m=2.0):
         self.centers = centers
         self.cmap = cluster_class_map
+        self.m = m
         self.n = centers.shape[0]
         self.C = np.array([cluster_class_map[i] for i in range(self.n)], dtype=float)
 
     def _u(self, X):
         _, u, _, _, _, _ = fuzz.cluster.cmeans_predict(
-            X.T, self.centers, m=2.0, error=1e-5, maxiter=1000)
+            X.T, self.centers, m=self.m, error=1e-5, maxiter=1000)
         return u   # (n_clusters, n_samples)
 
     def predict(self, X):
-        u = self._u(X)
-        y_cont = (self.C @ u) / u.sum(axis=0)
-        y_hat  = np.clip(np.round(y_cont).astype(int), 1, 4)
-        return y_hat, y_cont
+        u = self._u(X)  # Matriz de pertinência (n_clusters, n_samples)
+        n_samples = X.shape[0]
+        
+        # Linhas: classes de 1 a 4 | Colunas: amostras
+        class_scores = np.zeros((len(CLASSES), n_samples))
+        
+        for idx_cluster in range(self.n):
+            assigned_class = self.cmap[idx_cluster]
+            class_idx = CLASSES.index(assigned_class)
+            
+            # O grau de ativação da regra acumula diretamente para a classe que o cluster representa
+            class_scores[class_idx, :] += u[idx_cluster, :]
+            
+        # A classe predita final será aquela que obteve a maior soma de pertinência (voto fuzzy majoritário)
+        y_hat = np.array([CLASSES[np.argmax(class_scores[:, i])] for i in range(n_samples)])
+        
+        # Retorna os rótulos finais e os scores (para fins de análise de confiança se necessário)
+        return y_hat, class_scores
 
     def print_rules(self):
         print("\n=== BASE DE REGRAS FUZZY TAKAGI-SUGENO ===")
@@ -198,7 +213,7 @@ class TakagiSugenoFCM:
             ctd_str = "  |  ".join([f"{f}: {v:.2f}" for f, v in zip(feature_cols, ctd)])
             print(f"        Centróide: [{ctd_str}]")
 
-ts = TakagiSugenoFCM(cntr, map_fcm)
+ts = TakagiSugenoFCM(cntr, map_fcm, m=2.0)
 ts.print_rules()
 
 # ─────────────────────────────────────────────
@@ -266,3 +281,53 @@ df_sum = pd.DataFrame(summary)
 print(df_sum.to_string(index=False))
 df_sum.to_csv(f'{OUT_DIR}/metricas_resumo.csv', index=False)
 print("\n✅ Concluído. Outputs em:", OUT_DIR)
+
+# ─────────────────────────────────────────────
+# 8. TESTE DE SENSIBILIDADE (m) E AVALIAÇÃO NO TREINO
+# ─────────────────────────────────────────────
+print("\n"+"="*60+"\n8. ANÁLISE ADICIONAL: SENSIBILIDADE E TREINO\n"+"="*60)
+
+# Avaliação do TS no Treino (Bias/Variance)
+y_ts_tr_p, _ = ts.predict(X_train)
+acc_ts_tr = accuracy_score(y_train, y_ts_tr_p)
+print(f"Acurácia Takagi-Sugeno (Treino): {acc_ts_tr:.4f}")
+print(f"Acurácia Takagi-Sugeno (Teste):  {accs['Takagi-Sugeno']:.4f}")
+print("-> Diferenças pequenas indicam que o erro vem da sobreposição dos dados (underfitting), não de overfitting.")
+
+# Sensibilidade do parâmetro m (Fuzzy C-Means)
+m_values = [1.2, 1.5, 2.0, 2.5, 3.0]
+fpc_values = []
+ts_accs = []
+
+for m_val in m_values:
+    # Clusterização FCM com novo m
+    cntr_m, u_tr_m, _, _, _, _, fpc_m = fuzz.cluster.cmeans(
+        X_train.T, c=N_CLUSTERS, m=m_val, error=1e-5, maxiter=1000, seed=SEED
+    )
+    fpc_values.append(fpc_m)
+    fcm_tr_m = np.argmax(u_tr_m, axis=0)
+    map_fcm_m = optimal_map(fcm_tr_m, y_train, N_CLUSTERS, CLASSES)
+
+    # Instancia a classe usando o novo m e avalia no teste
+    ts_sensibilidade = TakagiSugenoFCM(cntr_m, map_fcm_m, m=m_val)
+    y_ts_m_p, _ = ts_sensibilidade.predict(X_test)
+    
+    ts_accs.append(accuracy_score(y_test, y_ts_m_p))
+
+# Plot Sensibilidade
+fig, ax1 = plt.subplots(figsize=(7, 4))
+ax1.plot(m_values, fpc_values, 'bo-', label='FPC')
+ax1.set_xlabel('Parâmetro m')
+ax1.set_ylabel('FPC (Fuzzy Partition Coefficient)', color='b')
+ax1.tick_params(axis='y', labelcolor='b')
+
+ax2 = ax1.twinx()
+ax2.plot(m_values, ts_accs, 'rs-', label='Acurácia TS')
+ax2.set_ylabel('Acurácia TS (Teste)', color='r')
+ax2.tick_params(axis='y', labelcolor='r')
+
+plt.title('Sensibilidade do Parâmetro m no FCM')
+plt.tight_layout()
+plt.savefig(f'{OUT_DIR}/sensibilidade_m.png', dpi=150)
+plt.close()
+print(f"Gráfico de sensibilidade do parâmetro m salvo em '{OUT_DIR}/sensibilidade_m.png'")
