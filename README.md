@@ -172,9 +172,8 @@ GMM     |   0.2439   |  1.2546  |  -  | 0.6065 |54.15%
 TS Ordem 1 (WLS) |   -   |  - |  0.5576  | - |63.35% 
 
 Nota: A acurácia do método Takagi-Sugeno de Ordem 1 apresenta ganho expressivo de robustez devido à inclusão da regularização de Ridge e expansão de recursos ($X+X^2$), garantindo estabilidade numérica mesmo em regiões de forte sobreposição de classes.
-## 👨‍💻 Autores
 
-Trabalho desenvolvido em dupla pelos seguintes alunos:
+## 👨‍💻 Autores
 
 <div align="center">
     
@@ -184,18 +183,35 @@ Trabalho desenvolvido em dupla pelos seguintes alunos:
 <br><br>
 [![Gmail][gmail-badge]][gmail-bruno]
 
+<br><br>
+---
+<br>
+
+**Matheus Emanuel Da Silva**
+<br>
+*Estudante de Engenharia de Computação @ CEFET-MG*
+<br><br>
+[![Gmail][gmail-badge]][gmail-lucas]
 
 <br><br>
+---
+<br>
+
+**Sergio Henrique Quedas Ramos**
+<br>
+*Estudante de Engenharia de Computação @ CEFET-MG*
+<br><br>
+[![Gmail][gmail-badge]][gmail-mateus]
+
+</div>
+
+---
 
 [gmail-badge]: https://img.shields.io/badge/-Gmail-D14836?style=for-the-badge&logo=Gmail&logoColor=white
 
-
-[gmail-bruno]: mailto:bruno.santos@aluno.cefetmg.br
-
-
-[gmail-sergio]: mailto:
-
-[gmail-matheus]: mailto:
+[gmail-bruno]: mailto:bruno.pradosantos1910@gmail.com
+[gmail-lucas]: mailto:memanuel643@gmail.com
+[gmail-mateus]: mailto:sergiohenriquequedasramos@gmail.com
 
 
 [cefet-badge]: https://img.shields.io/badge/CEFET--MG-Campus%20V-blue?logo=academia
