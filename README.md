@@ -1,5 +1,4 @@
-
-# IC - Trabalho Intermediário: Agrupamento + Sistema Fuzzy CEFET-MG | Inteligência Computacional
+# IC - Trabalho Intermediário: Agrupamento + Sistema Fuzzy Takagi-Sugeno | CEFET-MG
 
 [![Instituição][cefet-badge]][cefet-url]
 [![IDE][vscode-badge]][vscode-url]
@@ -7,28 +6,95 @@
 
 Este repositório contém o código-fonte do **Trabalho Intermediário da disciplina de Inteligência Computacional**, ministrada pelo **prof. Alisson Marques da Silva** no **CEFET-MG – Campus Divinópolis**.
 
-O objetivo do projeto é **desenvolver um sistema fuzzy Takagi-Sugeno de Ordem 1** baseado em um conjunto de dados real/sintético, utilizando algoritmos de agrupamento (clustering) para a obtenção da base de regras fuzzy de forma automatizada e orientada a dados.
+O objetivo do projeto é **desenvolver um sistema fuzzy Takagi-Sugeno de Ordem 1** para um problema de classificação categórica, utilizando algoritmos de agrupamento (*clustering*) para a obtenção automática da base de regras fuzzy de forma inteiramente orientada a dados.
 
-Os algoritmos de agrupamento implementados e comparados são:
-- **K-Means** (Hard clustering)
-- **Fuzzy C-Means (FCM)** (Soft clustering)
-- **Gaussian Mixture Models (GMM)** (Modelagem probabilística)
+Os algoritmos de agrupamento implementados e comparados para a partição do espaço são:
+- **K-Means** (*Hard clustering*)
+- **Fuzzy C-Means (FCM)** (*Soft clustering*)
+- **Gaussian Mixture Models (GMM)** (Modelagem probabilística por misturas gaussianas)
 
 ---
 
-## ⚙️ Visão geral do funcionamento
+## ⚙️ Visão Geral do Funcionamento
 
-O script principal do repositório é o arquivo `main.py`. Ao executá-lo, o sistema:
+O script principal do repositório é o arquivo `main.py`. Ao ser executado, o sistema realiza o seguinte pipeline:
 
-1. Lê a base de dados (`base_sintetica_media.csv`) a partir da pasta `data/`;
-2. Realiza o pré-processamento (imputação de valores ausentes pela mediana e normalização Z-score);
-3. Executa a Análise Exploratória, gerando gráficos de distribuição (KDE) e matriz de correlação;
-4. Define o número ideal de clusters utilizando as métricas Silhouette Score e Davies-Bouldin;
-5. Aplica os algoritmos K-Means, FCM e GMM, avaliando a pureza e mapeando clusters para as classes via Algoritmo Húngaro;
-6. Constrói a **Base de Regras Takagi-Sugeno de Ordem 1 (WLS)** derivada diretamente dos graus de pertinência gerados pelo FCM;
-7. Salva **gráficos comparativos** e métricas de desempenho no diretório `outputs/`.
+1. **Carga e Tratamento:** Lê o arquivo `base_sintetica_media.csv` da pasta `data/`, trata valores ausentes usando a mediana de cada atributo e aplica normalização Z-score (`StandardScaler`).
+2. **Divisão Estratificada:** Divide o conjunto de dados em 80% para treino e 20% para teste, preservando a proporção original das classes.
+3. **Engenharia de Recursos (*Feature Engineering*):** Expande o espaço de atributos original incorporando os termos quadráticos ($X + X^2$) para aumentar o poder de representação dos consequentes lineares.
+4. **Análise Exploratória:** Gera e salva boxplots de distribuição de atributos por classe e o mapa de calor da matriz de correlação de Pearson.
+5. **Seleção de Número de Clusters:** Avalia o número ideal de grupos no espaço utilizando os critérios de Silhouette Score e Davies-Bouldin para $k \in [2, 7]$.
+6. **Agrupamento Clássico:** Executa K-Means, GMM e FCM (com $k=4$), mapeando os índices dos clusters para as classes reais através do Algoritmo Húngaro (`linear_sum_assignment`) para fins de classificação e comparação direta de acurácia.
+7. **Sistema Fuzzy Takagi-Sugeno (Ordem 1):** Constrói e treina uma estrutura Takagi-Sugeno mais granular ($k=12$ regras) cujos consequentes polinomiais são otimizados via Mínimos Quadrados Ponderados Regularizados (Ridge-WLS).
+8. **Validação de Sensibilidade:** Executa testes de variação sistemática do parâmetro de fuzzificação $m$ para mensurar o impacto no coeficiente de partição fuzzy (FPC) e na acurácia geral de teste.
 
-> **Nota sobre o Sistema Fuzzy:** O sistema utiliza consequentes lineares nos atributos de entrada (y_i = a_i^T * x + b_i). Os coeficientes são ajustados por Mínimos Quadrados Ponderados (WLS), utilizando os graus de pertinência do FCM como pesos, garantindo transições suaves e predições mais acuradas para o problema de classificação.
+---
+
+## 🧠 Formulação Matemática do Sistema Takagi-Sugeno (Ordem 1)
+
+A arquitetura do classificador nebuloso foi projetada para superar as limitações de modelos de Ordem 0 em problemas de decisão complexos, mapeando o comportamento intra-cluster por meio de superfícies lineares locais ajustadas dinamicamente.
+
+### 1. Estrutura das Regras Fuzzy
+A base de conhecimento gerada de forma automatizada pelo algoritmo Fuzzy C-Means (configurado com $k=12$ e $m=1.5$) segue a seguinte estrutura para cada regra $R_i$:
+
+$$\text{SE } x \text{ pertence ao Cluster } i \text{ (com grau de pertinência dado por } u_i(x)\text{)}$$
+$$\text{ENTÃO } y_i = a_i^T \phi(x) + b_i$$
+
+Onde $\phi(x) = [x, x^2]$ representa o vetor de características estendido contendo os atributos originais combinados com as suas respectivas componentes quadráticas.
+
+### 2. Otimização via Mínimos Quadrados Ponderados Regularizados (Ridge-WLS)
+Para determinar os coeficientes $(a_i, b_i)$ dos consequentes de cada regra de forma robusta contra multicolinearidade e *overfitting*, minimiza-se uma função de custo quadrática ponderada com penalização de Tikhonov (L2):
+
+$$J_i = \sum_{j=1}^{N} u_{ij} \cdot \| a_i^T \phi(x_j) + b_i - \hat{y}_j \|^2 + \alpha \|a_i\|^2$$
+
+Onde:
+- $u_{ij}$ é o grau de importância/pertinência fuzzy da amostra $j$ em relação ao cluster $i$, atuando diretamente como peso na matriz de ponderação.
+- $\alpha$ é o hiperparâmetro de regularização Ridge (fixado em $1.0$).
+- $\hat{y}_j$ representa o vetor em codificação *one-hot* correspondente à classe real da amostra.
+
+A solução analítica global obtida em forma fechada para cada uma das regras é dada por:
+
+$$W_i = (\Phi_{wi}^T \Phi_{wi} + \alpha I)^{-1} \Phi_{wi}^T Y_{wi}$$
+
+Onde $\Phi_{wi} = \text{diag}(\sqrt{u_{ij}}) \cdot \Phi_{\text{aug}}$ e $Y_{wi} = \text{diag}(\sqrt{u_{ij}}) \cdot Y_{\text{oh}}$.
+
+### 3. Mecanismo de Inferência e Decisão
+Para uma nova amostra de entrada, o vetor de pontuação (*score*) para cada classe é calculado agregando linearmente a contribuição ponderada de todas as regras ativas. A atribuição da classe final $\hat{y}(x)$ ocorre por meio do operador *argmax*:
+
+$$\text{score}(x) = \sum_{i=1}^{k} u_i(x) \cdot (W_i^T \Phi_{\text{aug}}(x))$$
+$$\hat{y}(x) = \arg\max_{c \in C} \left( \text{score}_c(x) \right)$$
+
+---
+
+## 📂 Estrutura de Pastas
+
+```text
+TRAB-03-IC/
+├── data/
+│   └── base_sintetica_media.csv
+├── outputs/
+│   ├── boxplot_atributos.png
+│   ├── clusters_pca.png
+│   ├── comparativo_acuracia.png
+│   ├── composicao_clusters.png
+│   ├── confusion_matrices.png
+│   ├── correlacao.png
+│   ├── distribuicao_atributos.png
+│   ├── escolha_k.png
+│   ├── sensibilidade_m.png
+│   └── metricas_resumo.csv
+├── src/
+│   ├── main.py
+├── README.md 
+
+````
+---
+## Dataset
+
+Arquivo: base_sintetica_media.csv
+- 10.000 amostras, 6 atributos numéricos + 1 coluna de classe
+- 4 classes (1, 2, 3, 4) — distribuição: Cls1=3000, Cls2=1000, Cls3=3000, Cls4=3000
+- ~90 valores ausentes distribuídos nos atributos → imputados com mediana
 
 ---
 
@@ -44,17 +110,30 @@ git clone [https://github.com/seu-usuario/seu-repositorio.git](https://github.co
 # usando SSH
 git clone git@github.com:seu-usuario/seu-repositorio.git
 ```
+
 ## 🚀 Requisitos
 
+
+
 * **Python 3.10** (ou superior)
+
 * **Matplotlib** 
+
 * **scikit-learn**
+
 * **scikit-fuzzy**
+
 * **scipy**
+
 * **numpy**
+
 * **pandas**
+
 * **seaborn**
+
 ---
+
+
 
 ## ⚙️ Instalação das Dependências
 
@@ -67,37 +146,6 @@ pip install scikit-learn scikit-fuzzy scipy numpy pandas matplotlib seaborn
 ```
 
 ---
-
-## 📂 Detalhes do Projeto
-
-### Estrutura de Pastas
-
-O arquivo CSV deve estar dentro da pasta data/. O script principal processa esses dados e exporta todas as visualizações em formato PNG e o resumo das métricas em CSV para a pasta outputs/.
-
-``` Markdown
-Trabalho_Fuzzy/
-├── data/
-│   └── base_sintetica_media.csv
-│
-├── outputs/
-│   ├── boxplot_atributos.png
-│   ├── comparativo_acuracia.png
-│   ├── composicao_clusters.png
-│   ├── confusion_matrices.png
-│   ├── correlacao.png
-│   ├── escolha_k.png
-│   ├── sensibilidade_m.png
-│   └── metricas_resumo.csv
-│
-├── main.py
-├── Artigo_IEEE.pdf
-├── README.md 
-└── requirements.txt
-
-
-```
-
----
 ## ▶️ Execução
 
 Com as dependências instaladas, basta executar o script principal a partir da pasta `src/`.
@@ -105,129 +153,25 @@ Com as dependências instaladas, basta executar o script principal a partir da p
 ```Bash
 
 # Em Linux/macOS
-python3 main.py
+python3 src/main.py
 
 # Em Windows
-python main.py
+python src/main.py
 # ou
-py main.py
+py src/main.py
 ```
 ---
 
-## 💻 Máquinas de Teste
+## RESULTADOS OBTIDOS
 
-Para testagem do projeto, foram utilizadas 2 máquinas que rodaram o cógido em sistema operacional Linux (Ubuntu).
+Algoritmo            | Silhouette | DB Index | FPC | Pureza | Acurácia (%)
+---------------------|------------|----------|----------------|----------------|----------------
+K-Means        |   0.3064   |  1.0974  |  -  | 0.6118 |52.10% 
+FCM (k=4)      |   0.3038   |  1.1037  |  0.5515  | 0.6089 |25.25% 
+GMM     |   0.2439   |  1.2546  |  -  | 0.6065 |54.15% 
+TS Ordem 1 (WLS) |   -   |  - |  0.5576  | - |63.35% 
 
-| Máquina | Processador            | Memória RAM | Sistema Operacional |
-|------------------|------------------------|-------------|---------------------|
-| ACER NITRO 5 |Intel(R) Core(TM) i5-12450H    | 16 GB       | Windows 10     |
-
----
-## Dataset
-
-Arquivo: base_sintetica_media.csv
-- 10.000 amostras, 6 atributos numéricos + 1 coluna de classe
-- 4 classes (1, 2, 3, 4) — distribuição: Cls1=3000, Cls2=1000, Cls3=3000, Cls4=3000
-- ~90 valores ausentes distribuídos nos atributos → imputados com mediana
-
----
-=========================================================
-CHECKLIST DE IMPLEMENTAÇÃO
-=========================================================
-
-PRÉ-PROCESSAMENTO
-[x] Leitura do dataset CSV
-[x] Identificação e tratamento de valores ausentes (imputação por mediana)
-[x] Normalização Z-score (StandardScaler)
-[x] Divisão treino/teste 80/20 estratificada por classe
-
-ANÁLISE EXPLORATÓRIA
-[x] Descrição estatística das variáveis (shape, describe, value_counts)
-[x] Distribuição dos atributos por classe (KDE plots)
-[x] Matriz de correlação entre atributos
-
-ESCOLHA DO NÚMERO DE CLUSTERS
-[x] Critério Silhouette Score (k=2..7)
-[x] Critério Davies-Bouldin Index (k=2..7)
-[x] Justificativa de k=4 (alinhado às 4 classes do dataset)
-
-AGRUPAMENTO - ALGORITMO 1: K-MEANS
-[x] Implementação com sklearn.cluster.KMeans
-[x] Métricas: Silhouette e Davies-Bouldin
-[x] Atribuição cluster→classe via algoritmo húngaro (linear_sum_assignment)
-[x] Predição no conjunto de teste
-
-AGRUPAMENTO - ALGORITMO 2: FUZZY C-MEANS (FCM)
-[x] Implementação com skfuzzy.cluster.cmeans
-[x] Métricas: Silhouette, Davies-Bouldin e FPC (Fuzzy Partition Coefficient)
-[x] Atribuição cluster→classe via algoritmo húngaro
-[x] Predição no conjunto de teste (cmeans_predict)
-[x] Graus de pertinência (u_ij) utilizados no sistema TS
-
-AGRUPAMENTO - ALGORITMO 3: GAUSSIAN MIXTURE MODEL (GMM)
-[x] Implementação com sklearn.mixture.GaussianMixture (full covariance)
-[x] Métricas: Silhouette, Davies-Bouldin, BIC e AIC
-[x] Atribuição cluster→classe via algoritmo húngaro
-[x] Predição no conjunto de teste
-
-VISUALIZAÇÃO DOS CLUSTERS
-[x] Redução PCA para 2D (treino)
-[x] Scatter plots para os 3 algoritmos lado a lado
-
-SISTEMA FUZZY TAKAGI-SUGENO
-[x] Derivação das regras a partir dos clusters FCM
-[x] Base de regras: 4 regras (uma por cluster), consequente constante (classe dominante)
-[x] Antecedente: grau de pertinência FCM u_i(x)
-[x] Defuzzificação: Votação Fuzzy Majoritária (adequado para problemas de classificação)
-[x] Centróides transformados de volta ao espaço original para interpretação
-
-=========================================================
- MATEMÁTICA DO SISTEMA TAKAGI-SUGENO
-=========================================================
-Durante o desenvolvimento, identificou-se uma incompatibilidade entre a formulação clássica do Takagi-Sugeno e a natureza do nosso dataset (que é um problema de CLASSIFICAÇÃO categórica, e não de REGRESSÃO contínua).
-
-1. O Problema da Média Ponderada (Abordagem Antiga):
-A implementação inicial utilizava a fórmula clássica de defuzzificação por média ponderada:
-$y = \frac{\sum (u_i \cdot y_i)}{\sum u_i}$
-
-Como nossos rótulos de classe (1, 2, 3 e 4) são categorias discretas e não valores contínuos, essa equação gerava predições inválidas. Por exemplo, se uma amostra ativasse com $0.5$ de pertinência um cluster da Classe 1 e $0.5$ um cluster da Classe 4, a saída contínua seria $(0.5 \cdot 1) + (0.5 \cdot 4) = 2.5$. Ao arredondar esse valor, o sistema classificava a amostra como "Classe 3", uma região do espaço com a qual o dado não possuía nenhuma pertinência real. Isso reduzia drasticamente a acurácia para ~18.85%.
-
-2. A Solução: Votação Fuzzy Majoritária (Abordagem Atual):
-Para corrigir o comportamento, a classe `TakagiSugenoFCM` foi reescrita para tratar a matriz de graus de pertinência ($u$) como uma "matriz de votos".
-- Cada regra fuzzy acionada adiciona seu grau de ativação ($u_i$) como "score" para a classe correspondente ao cluster daquela regra.
-- O sistema deixa de calcular médias aritméticas entre rótulos e passa a selecionar a classe $\hat{y}$ que acumula a maior soma de pertinências na amostra avaliada:
-$\hat{y} = \arg\max_{c \in C} \left( \sum_{i \in R(c)} u_i \right)$
-Onde $R(c)$ é o conjunto de regras cujo consequente aponta para a classe $c$. Esta alteração eliminou o "achismo" categórico do sistema e realinhou a precisão do classificador fuzzy com os resultados obtidos pelo agrupamento FCM.
-
-3. Refatoração de Código e Sensibilidade:
-O parâmetro de difusificação $m$ foi incorporado diretamente ao construtor da classe `TakagiSugenoFCM`. Isso permitiu a eliminação de redundâncias de código na Seção 8 do script, garantindo que o teste de sensibilidade do parâmetro $m$ utilize a mesma lógica matemática (votação) da implementação principal.
-
-=========================================================
-PENDENTE (próximas etapas do trabalho)
-=========================================================
-[ ] Relatório em formato IEEE (duas colunas) — LaTeX
-[ ] Seção de introdução do artigo
-[ ] Seção de análise e discussão dos resultados (aprofundar)
-[ ] Seção de conclusão e limitações
-[ ] Documento de apresentação (slides)
-[ ] Revisão final do código e organização
-[x] Testes de sensibilidade ao parâmetro m do FCM
-[x] Avaliar sistema TS com dados de treino também (bias/variance)
-
-=========================================================
-RESULTADOS PARCIAIS OBTIDOS
-=========================================================
-Algoritmo            | Silhouette | DB Index | Acurácia (teste)
----------------------|------------|----------|----------------
-K-Means (hard)       |   0.3064   |  1.0974  |    52.10%
-FCM (hard assign)    |   0.3038   |  1.1037  |    25.25%
-GMM (hard assign)    |   0.2439   |  1.2546  |    54.15%
-Takagi-Sugeno (FCM)  |     —      |    —     |    25.35%
-
-Nota: A acurácia do método Takagi-Sugeno sofreu uma melhoria significativa após a implementação da Defuzzificação por Votação Majoritária, resolvendo o problema de interpolação indevida entre classes categóricas.
-O FCM produz clusters com fronteiras suaves, adequados para o sistema TS, mas a base de dados ainda apresenta forte sobreposição intrínseca entre as classes, especialmente entre as classes 1 e 3.
-=========================================================
-
+Nota: A acurácia do método Takagi-Sugeno de Ordem 1 apresenta ganho expressivo de robustez devido à inclusão da regularização de Ridge e expansão de recursos ($X+X^2$), garantindo estabilidade numérica mesmo em regiões de forte sobreposição de classes.
 ## 👨‍💻 Autores
 
 Trabalho desenvolvido em dupla pelos seguintes alunos:
