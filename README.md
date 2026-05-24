@@ -175,44 +175,33 @@ Nota: A acurácia do método Takagi-Sugeno de Ordem 1 apresenta ganho expressivo
 
 ## 👨‍💻 Autores
 
-<div align="center">
-    
-**Bruno Prado Dos Santos**
-<br>
-*Estudante de Engenharia de Computação @ CEFET-MG*
-<br><br>
-[![Gmail][gmail-badge]][gmail-bruno]
-
-<br><br>
----
-<br>
-
-**Matheus Emanuel Da Silva**
-<br>
-*Estudante de Engenharia de Computação @ CEFET-MG*
-<br><br>
-[![Gmail][gmail-badge]][gmail-lucas]
-
-<br><br>
----
-<br>
-
-**Sergio Henrique Quedas Ramos**
-<br>
-*Estudante de Engenharia de Computação @ CEFET-MG*
-<br><br>
-[![Gmail][gmail-badge]][gmail-mateus]
-
-</div>
+<table align="center">
+  <tr>
+    <td align="center">
+      <b>Bruno Prado Dos Santos</b><br>
+      <i>Estudante de Engenharia de Computação @ CEFET-MG</i><br><br>
+      [![Gmail][gmail-badge]][gmail-bruno]
+    </td>
+    <td align="center">
+      <b>Matheus Emanuel Da Silva</b><br>
+      <i>Estudante de Engenharia de Computação @ CEFET-MG</i><br><br>
+      [![Gmail][gmail-badge]][gmail-matheus]
+    </td>
+    <td align="center">
+      <b>Sergio Henrique Quedas Ramos</b><br>
+      <i>Estudante de Engenharia de Computação @ CEFET-MG</i><br><br>
+      [![Gmail][gmail-badge]][gmail-sergio]
+    </td>
+  </tr>
+</table>
 
 ---
 
 [gmail-badge]: https://img.shields.io/badge/-Gmail-D14836?style=for-the-badge&logo=Gmail&logoColor=white
 
 [gmail-bruno]: mailto:bruno.pradosantos1910@gmail.com
-[gmail-lucas]: mailto:memanuel643@gmail.com
-[gmail-mateus]: mailto:sergiohenriquequedasramos@gmail.com
-
+[gmail-matheus]: mailto:memanuel643@gmail.com
+[gmail-sergio]: mailto:sergiohenriquequedasramos@gmail.com
 
 [cefet-badge]: https://img.shields.io/badge/CEFET--MG-Campus%20V-blue?logo=academia
 [cefet-url]: https://www.cefetmg.br/
