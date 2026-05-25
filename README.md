@@ -79,15 +79,19 @@ TRAB-03-IC/
 │   ├── composicao_clusters.png
 │   ├── confusion_matrices.png
 │   ├── correlacao.png
-│   ├── distribuicao_atributos.png
 │   ├── escolha_k.png
-│   ├── sensibilidade_m.png
 │   └── metricas_resumo.csv
 ├── src/
+│   ├── __init__.py
+│   ├── config.py
+│   ├── dados.py
+│   ├── graficos.py
 │   ├── main.py
-├── README.md 
-
-````
+│   ├── metricas.py
+│   ├── modelo_ts.py
+│   └── pipeline.py
+└── README.md
+```
 ---
 ## Dataset
 
@@ -148,17 +152,10 @@ pip install scikit-learn scikit-fuzzy scipy numpy pandas matplotlib seaborn
 ---
 ## ▶️ Execução
 
-Com as dependências instaladas, basta executar o script principal a partir da pasta `src/`.
+Com as dependências instaladas, basta executar o script principal a partir da raiz do projeto.
 
 ```Bash
-
-# Em Linux/macOS
-python3 src/main.py
-
-# Em Windows
 python src/main.py
-# ou
-py src/main.py
 ```
 ---
 
