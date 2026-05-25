@@ -172,22 +172,29 @@ Nota: A acurácia do método Takagi-Sugeno de Ordem 1 apresenta ganho expressivo
 
 ## 👨‍💻 Autores
 
-<table align="center">
-  <tr>
-    <td align="center">
-      <b>Bruno Prado Dos Santos</b><br>
-      <i>Estudante de Engenharia de Computação @ CEFET-MG</i><br><br>
-    </td>
-    <td align="center">
-      <b>Matheus Emanuel Da Silva</b><br>
-      <i>Estudante de Engenharia de Computação @ CEFET-MG</i><br><br>
-    </td>
-    <td align="center">
-      <b>Sergio Henrique Quedas Ramos</b><br>
-      <i>Estudante de Engenharia de Computação @ CEFET-MG</i><br><br>
-    </td>
-  </tr>
-</table>
+<div align="center">
+    
+**Bruno Prado Dos Santos**
+<br>
+*Estudante de Engenharia de Computação @ CEFET-MG*
+<br><br>
+[![Gmail][gmail-badge]][gmail-bruno]
+
+<br><br>
+    
+**Matheus Emanuel Da Silva**
+<br>
+*Estudante de Engenharia de Computação @ CEFET-MG*
+<br><br>
+[![Gmail][gmail-badge]][gmail-matheus]
+
+<br><br>
+    
+**Sergio Henrique Quedas Ramos**
+<br>
+*Estudante de Engenharia de Computação @ CEFET-MG*
+<br><br>
+[![Gmail][gmail-badge]][gmail-sergio]
 
 ---
 
