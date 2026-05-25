@@ -203,5 +203,5 @@ Nota: A acurácia do método Takagi-Sugeno de Ordem 1 apresenta ganho expressivo
 [vscode-badge]: https://img.shields.io/badge/VSCode-1.86-blue?logo=visualstudiocode
 [vscode-url]: https://code.visualstudio.com/
 
-[python-badge]: https://img.shields.io/badge/Python-3.10-yellow?logo=python
+[python-badge]: https://img.shields.io/badge/Python-3.11.4-yellow?logo=python
 [python-url]: https://www.python.org/
